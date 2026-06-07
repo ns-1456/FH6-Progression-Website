@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track your decade-based Forza Horizon Japan campaign progression across 86 festival events.">
+    <title>Forza Horizon Japan Campaign Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0d0e12;
+            --panel-dark: #161920;
+            --accent-red: #ff2a5f;
+            --text-main: #f0f2f5;
+            --text-muted: #8a94a6;
+            --border-color: #262b36;
+            --success-green: #00e676;
+            --font-main: 'Inter', -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 2rem 1rem 3rem;
+            display: flex;
+            justify-content: center;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            letter-spacing: -0.5px;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .accent-text { color: var(--accent-red); }
+
+        .header-sub {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 620px;
+            margin: 0 auto;
+        }
+
+        .stats-panel {
+            background: linear-gradient(145deg, var(--panel-dark), #11131a);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .stats-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .save-status {
+            font-size: 0.8rem;
+            color: var(--success-green);
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .save-status.visible { opacity: 1; }
+
+        .progress-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .global-progress-bar {
+            background: linear-gradient(90deg, #ff2a5f, #ff6b8b);
+            height: 100%;
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 12px;
+        }
+
+        .tier-breakdown {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .tier-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.35rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .tier-pill.done {
+            border-color: rgba(0, 230, 118, 0.45);
+            color: var(--success-green);
+            background: rgba(0, 230, 118, 0.08);
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1 1 220px;
+            min-width: 180px;
+            background: var(--panel-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box:focus { border-color: #40495e; }
+
+        .filter-select {
+            background: var(--panel-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 10px;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            border-color: #40495e;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .btn-danger:hover {
+            border-color: rgba(255, 42, 95, 0.5);
+            color: var(--accent-red);
+        }
+
+        .btn-primary {
+            background: rgba(255, 42, 95, 0.15);
+            border-color: rgba(255, 42, 95, 0.35);
+        }
+
+        .btn-primary:hover {
+            background: rgba(255, 42, 95, 0.25);
+        }
+
+        .tier-card {
+            background: var(--panel-dark);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            margin-bottom: 1.25rem;
+            overflow: hidden;
+            transition: border-color 0.3s ease;
+        }
+
+        .tier-card:hover { border-color: #384050; }
+
+        .tier-card.tier-complete {
+            border-color: rgba(0, 230, 118, 0.35);
+        }
+
+        .tier-header {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 100%);
+            gap: 1rem;
+        }
+
+        .tier-title-block h2 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        .tier-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .tier-header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .tier-progress-text {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: var(--text-main);
+            background: rgba(255,255,255,0.1);
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+        }
+
+        .chevron {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            transition: transform 0.25s ease;
+        }
+
+        .tier-content {
+            display: none;
+            padding: 0 1.5rem 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .tier-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .tier-content.active + .chevron,
+        .tier-header .chevron.open { transform: rotate(180deg); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tier-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .tier-actions .btn {
+            font-size: 0.75rem;
+            padding: 0.4rem 0.65rem;
+        }
+
+        .event-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        @media (min-width: 650px) {
+            .event-list { grid-template-columns: 1fr 1fr; }
+        }
+
+        .event-item {
+            background: #1c202a;
+            border: 1px solid #2d3343;
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .event-item:hover {
+            border-color: #40495e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .event-item.completed {
+            border-color: rgba(0, 230, 118, 0.4);
+            background: rgba(0, 230, 118, 0.05);
+        }
+
+        .event-item.hidden { display: none; }
+
+        .checkbox-wrapper {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .checkbox-wrapper input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+
+        .custom-checkbox {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 24px;
+            width: 24px;
+            background-color: #2a3040;
+            border: 2px solid #40495e;
+            border-radius: 6px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .checkbox-wrapper input:checked ~ .custom-checkbox {
+            background-color: var(--success-green);
+            border-color: var(--success-green);
+            transform: scale(1.05);
+        }
+
+        .custom-checkbox:after {
+            content: "";
+            position: absolute;
+            display: none;
+            left: 7px;
+            top: 3px;
+            width: 6px;
+            height: 11px;
+            border: solid #0d0e12;
+            border-width: 0 2.5px 2.5px 0;
+            transform: rotate(45deg);
+        }
+
+        .checkbox-wrapper input:checked ~ .custom-checkbox:after { display: block; }
+
+        .event-details { flex-grow: 1; min-width: 0; }
+
+        .event-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            color: #fff;
+        }
+
+        .event-item.completed .event-name {
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .event-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .tag-type {
+            color: #fff;
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tag-road { background-color: #007bff; }
+        .tag-street { background-color: #6f42c1; }
+        .tag-dirt { background-color: #fd7e14; }
+        .tag-touge { background-color: #dc3545; }
+        .tag-cross { background-color: #20c997; }
+        .tag-wristband { background-color: #e83e8c; }
+        .tag-drag { background-color: #6c757d; }
+
+        .event-dist {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .empty-filter {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 2rem 1rem;
+            font-size: 0.95rem;
+            display: none;
+        }
+
+        .empty-filter.visible { display: block; }
+
+        footer {
+            margin-top: 2.5rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        footer a {
+            color: var(--accent-red);
+            text-decoration: none;
+        }
+
+        footer a:hover { text-decoration: underline; }
+
+        #import-input { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Japan <span class="accent-text">Progression</span></h1>
+        <p class="header-sub">Track your custom decade-based campaign across 86 Horizon Festival events. Progress saves automatically in your browser.</p>
+    </header>
+
+    <div class="stats-panel">
+        <div class="stats-meta">
+            <span>Campaign Completion</span>
+            <span id="global-perc">0% (0/86)</span>
+        </div>
+        <div class="progress-container">
+            <div class="global-progress-bar" id="global-bar"></div>
+        </div>
+        <div class="tier-breakdown" id="tier-breakdown"></div>
+        <div class="stats-meta" style="margin-top: 1rem; margin-bottom: 0;">
+            <span id="save-status" class="save-status">Saved locally</span>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <input type="search" id="search-input" class="search-box" placeholder="Search events..." autocomplete="off">
+        <select id="type-filter" class="filter-select" aria-label="Filter by event type">
+            <option value="all">All types</option>
+            <option value="road">Road</option>
+            <option value="street">Street</option>
+            <option value="dirt">Dirt</option>
+            <option value="touge">Touge</option>
+            <option value="cross">Cross Country</option>
+            <option value="wristband">Wristband</option>
+            <option value="drag">Drag</option>
+        </select>
+        <div class="btn-row">
+            <button type="button" class="btn" id="expand-all-btn">Expand all</button>
+            <button type="button" class="btn" id="collapse-all-btn">Collapse all</button>
+            <button type="button" class="btn btn-primary" id="export-btn">Export</button>
+            <button type="button" class="btn" id="import-btn">Import</button>
+            <button type="button" class="btn btn-danger" id="reset-btn">Reset</button>
+        </div>
+    </div>
+
+    <div id="empty-filter" class="empty-filter">No events match your search or filter.</div>
+    <div id="tiers-root"></div>
+
+    <footer>
+        <p>Forza Horizon Japan Campaign Tracker &middot; <a href="https://github.com/ns-1456/FH6-Progression-Website" target="_blank" rel="noopener">View on GitHub</a></p>
+    </footer>
+</div>
+
+<input type="file" id="import-input" accept="application/json,.json">
+
+<script>
+    const STORAGE_KEY = 'fh6_japan_campaign_v1';
+    const LEGACY_KEY = 'fh_campaign_progress';
+
+    const campaignData = [
+        {
+            id: "tier1",
+            short: "T1",
+            title: "Tier 1: The Golden Classics (1960s - 1970s)",
+            subtitle: "Restriction: C-Class (Max PI 600) | Mechanical Feedback Focus",
+            events: [
+                { id: "t1_e1", name: "Launch Control", type: "wristband", dist: "5.0 mi" },
+                { id: "t1_e2", name: "Pier Pressure", type: "wristband", dist: "4.9 mi" },
+                { id: "t1_e3", name: "Festival Sprint", type: "road", dist: "4.9 mi" },
+                { id: "t1_e4", name: "Seaside Park Sprint", type: "road", dist: "4.5 mi" },
+                { id: "t1_e5", name: "Ito Sprint", type: "road", dist: "5.8 mi" },
+                { id: "t1_e6", name: "Shikisai Sprint", type: "road", dist: "4.8 mi" },
+                { id: "t1_e7", name: "Airfield Trail", type: "dirt", dist: "4.2 mi" },
+                { id: "t1_e8", name: "Kinkaku-ji Trail", type: "dirt", dist: "3.4 mi" },
+                { id: "t1_e9", name: "Cherry Field Trail", type: "dirt", dist: "4.5 mi" },
+                { id: "t1_e10", name: "Ito Trail", type: "dirt", dist: "4.4 mi" },
+                { id: "t1_e11", name: "Festival Chase", type: "street", dist: "4.1 mi" },
+                { id: "t1_e12", name: "River Descent", type: "street", dist: "3.8 mi" },
+                { id: "t1_e13", name: "Cedar Run", type: "street", dist: "4.2 mi" },
+                { id: "t1_e14", name: "Ruriko-ji Cross Country", type: "cross", dist: "4.1 mi" },
+                { id: "t1_e15", name: "Shinjuku Gyoen Cross", type: "cross", dist: "3.7 mi" }
+            ]
+        },
+        {
+            id: "tier2",
+            short: "T2",
+            title: "Tier 2: The Analog Boom (1980s)",
+            subtitle: "Restriction: B-Class (Max PI 700) | Weight Transfer Mastery",
+            events: [
+                { id: "t2_e1", name: "Shirakawa Circuit", type: "road", dist: "4.0 mi" },
+                { id: "t2_e2", name: "Hokubu Circuit", type: "road", dist: "4.7 mi" },
+                { id: "t2_e3", name: "Irokawa Circuit", type: "road", dist: "3.5 mi" },
+                { id: "t2_e4", name: "Satta Sprint", type: "road", dist: "5.1 mi" },
+                { id: "t2_e5", name: "Hokubu Trail", type: "dirt", dist: "3.6 mi" },
+                { id: "t2_e6", name: "Legend Island Trail", type: "dirt", dist: "3.3 mi" },
+                { id: "t2_e7", name: "Oyashirazu Trail", type: "dirt", dist: "3.2 mi" },
+                { id: "t2_e8", name: "Nukabira Trail", type: "dirt", dist: "5.0 mi" },
+                { id: "t2_e9", name: "Okishinaimura Run", type: "street", dist: "3.2 mi" },
+                { id: "t2_e10", name: "Kita Ine", type: "street", dist: "4.1 mi" },
+                { id: "t2_e11", name: "Nachi Run", type: "street", dist: "3.9 mi" },
+                { id: "t2_e12", name: "Bandai Azuma", type: "touge", dist: "2.9 mi" },
+                { id: "t2_e13", name: "Hakone Nanamagari", type: "touge", dist: "1 Lap" },
+                { id: "t2_e14", name: "Ito Airfield Drag Strip", type: "drag", dist: "0.5 mi" },
+                { id: "t2_e15", name: "Shimanoyama Cross Country", type: "cross", dist: "4.0 mi" },
+                { id: "t2_e16", name: "Soni Highlands Cross", type: "cross", dist: "4.9 mi" },
+                { id: "t2_e17", name: "Wind Farm Cross Country", type: "cross", dist: "3.9 mi" }
+            ]
+        },
+        {
+            id: "tier3",
+            short: "T3",
+            title: "Tier 3: The Golden Era (1990s)",
+            subtitle: "Restriction: A-Class (Max PI 800) | Pure Engineering Icons",
+            events: [
+                { id: "t3_e1", name: "Daikoku Circuit", type: "road", dist: "3.3 mi" },
+                { id: "t3_e2", name: "Narai-Juku Circuit", type: "road", dist: "4.4 mi" },
+                { id: "t3_e3", name: "Shimanoyama Sprint", type: "road", dist: "4.0 mi" },
+                { id: "t3_e4", name: "Tateyama Kurobe Sprint", type: "road", dist: "3.8 mi" },
+                { id: "t3_e5", name: "Bamboo Forest Scramble", type: "dirt", dist: "9.3 mi" },
+                { id: "t3_e6", name: "Hirosaki Scramble", type: "dirt", dist: "5.1 mi" },
+                { id: "t3_e7", name: "Sekibe Scramble", type: "dirt", dist: "4.0 mi" },
+                { id: "t3_e8", name: "Sotoyama Scramble", type: "dirt", dist: "5.5 mi" },
+                { id: "t3_e9", name: "Tokyo City Docks Charge", type: "street", dist: "4.0 mi" },
+                { id: "t3_e10", name: "Rainbow Bridge Descent", type: "street", dist: "5.3 mi" },
+                { id: "t3_e11", name: "Sunflower Charge", type: "street", dist: "3.8 mi" },
+                { id: "t3_e12", name: "Arashiyama Takao", type: "touge", dist: "3.0 mi" },
+                { id: "t3_e13", name: "Festival Drag Strip", type: "drag", dist: "0.6 mi" },
+                { id: "t3_e14", name: "City Docks Cross", type: "cross", dist: "4.7 mi" },
+                { id: "t3_e15", name: "Edogawa Cross Country", type: "cross", dist: "5.7 mi" },
+                { id: "t3_e16", name: "Naruo Cross Country", type: "cross", dist: "5.6 mi" },
+                { id: "t3_e17", name: "Yahikoyama Cross", type: "cross", dist: "3.9 mi" },
+                { id: "t3_e18", name: "Mech My Day", type: "wristband", dist: "5.3 mi" }
+            ]
+        },
+        {
+            id: "tier4",
+            short: "T4",
+            title: "Tier 4: The Electronic Revolution (2000s - 2010s)",
+            subtitle: "Restriction: S1-Class (Max PI 900) | Advanced Aero & High HP",
+            events: [
+                { id: "t4_e1", name: "Electric Town Circuit", type: "road", dist: "5.5 mi" },
+                { id: "t4_e2", name: "Venus Sprint", type: "road", dist: "5.0 mi" },
+                { id: "t4_e3", name: "Kawazu Nanadaru Scramble", type: "dirt", dist: "7.8 mi" },
+                { id: "t4_e4", name: "Taiyaki Scramble", type: "dirt", dist: "6.7 mi" },
+                { id: "t4_e5", name: "Chiheisen Scramble", type: "dirt", dist: "4.9 mi" },
+                { id: "t4_e6", name: "Ine Scramble", type: "dirt", dist: "5.7 mi" },
+                { id: "t4_e7", name: "Horizon Stadium Scramble", type: "dirt", dist: "7.3 mi" },
+                { id: "t4_e8", name: "Hokubu Ascent", type: "street", dist: "4.2 mi" },
+                { id: "t4_e9", name: "Minami Chase", type: "street", dist: "4.6 mi" },
+                { id: "t4_e10", name: "Shimanoyama Charge", type: "street", dist: "5.2 mi" },
+                { id: "t4_e11", name: "Matsumi Climb", type: "street", dist: "4.6 mi" },
+                { id: "t4_e12", name: "Norikura Skyline", type: "touge", dist: "3.6 mi" },
+                { id: "t4_e13", name: "Mt. Haruna", type: "touge", dist: "4.3 mi" },
+                { id: "t4_e14", name: "Irokawa Space Drag Strip", type: "drag", dist: "0.2 mi" },
+                { id: "t4_e15", name: "Temple Cross Country", type: "cross", dist: "4.4 mi" },
+                { id: "t4_e16", name: "Izu Cross Country", type: "cross", dist: "4.8 mi" },
+                { id: "t4_e17", name: "Snow Forest Cross", type: "cross", dist: "6.6 mi" },
+                { id: "t4_e18", name: "Nangan Cross Country", type: "cross", dist: "5.4 mi" },
+                { id: "t4_e19", name: "Takashiro Cross Country", type: "cross", dist: "5.5 mi" },
+                { id: "t4_e20", name: "Horizon Invitational", type: "wristband", dist: "4.8 mi" },
+                { id: "t4_e21", name: "Flight Club", type: "wristband", dist: "5.4 mi" },
+                { id: "t4_e22", name: "Off Piste", type: "wristband", dist: "5.2 mi" }
+            ]
+        },
+        {
+            id: "tier5",
+            short: "T5",
+            title: "Tier 5: Modern Hyper-Performance (2020s & Beyond)",
+            subtitle: "Restriction: S2-Class (Max PI 998) | The Endurance Finales",
+            events: [
+                { id: "t5_e1", name: "Highway Circuit", type: "road", dist: "8.7 mi" },
+                { id: "t5_e2", name: "Legend Island Circuit", type: "road", dist: "8.8 mi" },
+                { id: "t5_e3", name: "Coastline Sprint", type: "road", dist: "5.0 mi" },
+                { id: "t5_e4", name: "Shimanoyama Circuit", type: "road", dist: "3.4 mi" },
+                { id: "t5_e5", name: "Takashiro Trail", type: "dirt", dist: "3.6 mi" },
+                { id: "t5_e6", name: "Sunflower Scramble", type: "dirt", dist: "5.3 mi" },
+                { id: "t5_e7", name: "The Gauntlet", type: "dirt", dist: "18.7 mi" },
+                { id: "t5_e8", name: "Daikoku Chase", type: "street", dist: "4.2 mi" },
+                { id: "t5_e9", name: "Norikura Descent", type: "street", dist: "3.6 mi" },
+                { id: "t5_e10", name: "Legend Island Cross", type: "cross", dist: "6.2 mi" },
+                { id: "t5_e11", name: "Oka Cross Country", type: "cross", dist: "7.2 mi" },
+                { id: "t5_e12", name: "Tateyama Alpine Cross", type: "cross", dist: "4.9 mi" },
+                { id: "t5_e13", name: "The Titan", type: "cross", dist: "14.4 mi" },
+                { id: "t5_e14", name: "Horizon Legend", type: "wristband", dist: "7.2 mi" }
+            ]
+        }
+    ];
+
+    const TOTAL_EVENTS = campaignData.reduce((sum, tier) => sum + tier.events.length, 0);
+    let saveFlashTimer = null;
+
+    function defaultState() {
+        return {
+            version: 1,
+            completedEvents: [],
+            expandedTiers: ['tier1'],
+            filter: { query: '', type: 'all' },
+            updatedAt: null
+        };
+    }
+
+    function migrateLegacyProgress() {
+        const legacy = localStorage.getItem(LEGACY_KEY);
+        if (!legacy) return null;
+        try {
+            const completedEvents = JSON.parse(legacy);
+            localStorage.removeItem(LEGACY_KEY);
+            return { ...defaultState(), completedEvents, updatedAt: new Date().toISOString() };
+        } catch {
+            return null;
+        }
+    }
+
+    function loadState() {
+        const migrated = migrateLegacyProgress();
+        if (migrated) {
+            saveState(migrated);
+            return migrated;
+        }
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+
+        try {
+            const parsed = JSON.parse(raw);
+            return {
+                ...defaultState(),
+                ...parsed,
+                completedEvents: Array.isArray(parsed.completedEvents) ? parsed.completedEvents : [],
+                expandedTiers: Array.isArray(parsed.expandedTiers) ? parsed.expandedTiers : ['tier1'],
+                filter: { ...defaultState().filter, ...(parsed.filter || {}) }
+            };
+        } catch {
+            return defaultState();
+        }
+    }
+
+    let appState = loadState();
+
+    function saveState(state = appState) {
+        state.updatedAt = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        flashSaveStatus();
+    }
+
+    function flashSaveStatus() {
+        const el = document.getElementById('save-status');
+        el.classList.add('visible');
+        clearTimeout(saveFlashTimer);
+        saveFlashTimer = setTimeout(() => el.classList.remove('visible'), 1800);
+    }
+
+    function initTracker() {
+        const root = document.getElementById('tiers-root');
+
+        campaignData.forEach((tier) => {
+            const isExpanded = appState.expandedTiers.includes(tier.id);
+            const card = document.createElement('div');
+            card.className = 'tier-card';
+            card.id = `card-${tier.id}`;
+
+            card.innerHTML = `
+                <div class="tier-header" data-tier="${tier.id}">
+                    <div class="tier-title-block">
+                        <h2>${tier.title}</h2>
+                        <div class="tier-subtitle">${tier.subtitle}</div>
+                    </div>
+                    <div class="tier-header-right">
+                        <span class="tier-progress-text" id="badge-${tier.id}">0/0</span>
+                        <span class="chevron ${isExpanded ? 'open' : ''}" id="chevron-${tier.id}">&#9660;</span>
+                    </div>
+                </div>
+                <div class="tier-content ${isExpanded ? 'active' : ''}" id="content-${tier.id}">
+                    <div class="tier-actions">
+                        <button type="button" class="btn" data-action="complete-tier" data-tier="${tier.id}">Mark tier complete</button>
+                        <button type="button" class="btn" data-action="clear-tier" data-tier="${tier.id}">Clear tier</button>
+                    </div>
+                    <div class="event-list" id="list-${tier.id}"></div>
+                </div>
+            `;
+
+            root.appendChild(card);
+            const listContainer = document.getElementById(`list-${tier.id}`);
+
+            tier.events.forEach(event => {
+                const isChecked = appState.completedEvents.includes(event.id);
+                const item = document.createElement('div');
+                item.id = `wrapper-${event.id}`;
+                item.className = `event-item ${isChecked ? 'completed' : ''}`;
+                item.dataset.name = event.name.toLowerCase();
+                item.dataset.type = event.type;
+                item.dataset.tier = tier.id;
+
+                item.innerHTML = `
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="${event.id}" ${isChecked ? 'checked' : ''}>
+                        <span class="custom-checkbox"></span>
+                    </div>
+                    <div class="event-details">
+                        <div class="event-name">${event.name}</div>
+                        <div class="event-meta-row">
+                            <span class="tag-type tag-${event.type}">${event.type}</span>
+                            <span class="event-dist">${event.dist}</span>
+                        </div>
+                    </div>
+                `;
+
+                const checkbox = item.querySelector('input');
+                item.addEventListener('click', (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        checkbox.checked = !checkbox.checked;
+                    }
+                    setEventCompleted(event.id, checkbox.checked);
+                });
+                checkbox.addEventListener('click', (e) => e.stopPropagation());
+                checkbox.addEventListener('change', () => setEventCompleted(event.id, checkbox.checked));
+
+                listContainer.appendChild(item);
+            });
+
+            card.querySelector('.tier-header').addEventListener('click', () => toggleAccordion(tier.id));
+        });
+
+        document.getElementById('search-input').value = appState.filter.query;
+        document.getElementById('type-filter').value = appState.filter.type;
+
+        bindToolbar();
+        applyFilters();
+        updateMetrics();
+    }
+
+    function bindToolbar() {
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            appState.filter.query = e.target.value.trim().toLowerCase();
+            saveState();
+            applyFilters();
+        });
+
+        document.getElementById('type-filter').addEventListener('change', (e) => {
+            appState.filter.type = e.target.value;
+            saveState();
+            applyFilters();
+        });
+
+        document.getElementById('expand-all-btn').addEventListener('click', () => setAllTiersExpanded(true));
+        document.getElementById('collapse-all-btn').addEventListener('click', () => setAllTiersExpanded(false));
+        document.getElementById('export-btn').addEventListener('click', exportProgress);
+        document.getElementById('import-btn').addEventListener('click', () => document.getElementById('import-input').click());
+        document.getElementById('import-input').addEventListener('change', importProgress);
+        document.getElementById('reset-btn').addEventListener('click', resetProgress);
+
+        document.getElementById('tiers-root').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const tierId = btn.dataset.tier;
+            if (btn.dataset.action === 'complete-tier') setTierCompleted(tierId, true);
+            if (btn.dataset.action === 'clear-tier') setTierCompleted(tierId, false);
+        });
+    }
+
+    function toggleAccordion(tierId) {
+        const content = document.getElementById(`content-${tierId}`);
+        const chevron = document.getElementById(`chevron-${tierId}`);
+        const isOpen = content.classList.toggle('active');
+        chevron.classList.toggle('open', isOpen);
+
+        if (isOpen) {
+            if (!appState.expandedTiers.includes(tierId)) appState.expandedTiers.push(tierId);
+        } else {
+            appState.expandedTiers = appState.expandedTiers.filter(id => id !== tierId);
+        }
+        saveState();
+    }
+
+    function setAllTiersExpanded(expanded) {
+        appState.expandedTiers = expanded ? campaignData.map(t => t.id) : [];
+        campaignData.forEach(tier => {
+            document.getElementById(`content-${tier.id}`).classList.toggle('active', expanded);
+            document.getElementById(`chevron-${tier.id}`).classList.toggle('open', expanded);
+        });
+        saveState();
+    }
+
+    function setEventCompleted(eventId, completed) {
+        const wrapper = document.getElementById(`wrapper-${eventId}`);
+        const checkbox = document.getElementById(eventId);
+
+        checkbox.checked = completed;
+        if (completed) {
+            if (!appState.completedEvents.includes(eventId)) appState.completedEvents.push(eventId);
+            wrapper.classList.add('completed');
+        } else {
+            appState.completedEvents = appState.completedEvents.filter(id => id !== eventId);
+            wrapper.classList.remove('completed');
+        }
+
+        saveState();
+        updateMetrics();
+    }
+
+    function setTierCompleted(tierId, completed) {
+        const tier = campaignData.find(t => t.id === tierId);
+        if (!tier) return;
+        tier.events.forEach(event => setEventCompleted(event.id, completed));
+    }
+
+    function applyFilters() {
+        const query = appState.filter.query;
+        const type = appState.filter.type;
+        let visibleCount = 0;
+
+        document.querySelectorAll('.event-item').forEach(item => {
+            const matchesQuery = !query || item.dataset.name.includes(query);
+            const matchesType = type === 'all' || item.dataset.type === type;
+            const visible = matchesQuery && matchesType;
+            item.classList.toggle('hidden', !visible);
+            if (visible) visibleCount++;
+        });
+
+        document.getElementById('empty-filter').classList.toggle('visible', visibleCount === 0);
+    }
+
+    function updateMetrics() {
+        let grandCompleted = 0;
+        const breakdown = document.getElementById('tier-breakdown');
+        breakdown.innerHTML = '';
+
+        campaignData.forEach(tier => {
+            const totalTierCount = tier.events.length;
+            let completedTierCount = 0;
+
+            tier.events.forEach(event => {
+                if (appState.completedEvents.includes(event.id)) completedTierCount++;
+            });
+
+            document.getElementById(`badge-${tier.id}`).innerText = `${completedTierCount} / ${totalTierCount}`;
+            document.getElementById(`card-${tier.id}`).classList.toggle('tier-complete', completedTierCount === totalTierCount);
+
+            const pill = document.createElement('span');
+            pill.className = `tier-pill ${completedTierCount === totalTierCount ? 'done' : ''}`;
+            pill.textContent = `${tier.short}: ${completedTierCount}/${totalTierCount}`;
+            breakdown.appendChild(pill);
+
+            grandCompleted += completedTierCount;
+        });
+
+        const globalPercentage = Math.round((grandCompleted / TOTAL_EVENTS) * 100) || 0;
+        document.getElementById('global-bar').style.width = `${globalPercentage}%`;
+        document.getElementById('global-perc').innerText = `${globalPercentage}% (${grandCompleted}/${TOTAL_EVENTS})`;
+    }
+
+    function exportProgress() {
+        const payload = {
+            ...appState,
+            exportedAt: new Date().toISOString(),
+            campaign: 'FH6 Japan Progression',
+            totalEvents: TOTAL_EVENTS
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `fh6-japan-progress-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function importProgress(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const imported = JSON.parse(reader.result);
+                const completedEvents = Array.isArray(imported.completedEvents) ? imported.completedEvents : imported;
+                if (!Array.isArray(completedEvents)) throw new Error('Invalid format');
+
+                appState.completedEvents = completedEvents.filter(id => typeof id === 'string');
+                if (imported.filter) appState.filter = { ...appState.filter, ...imported.filter };
+                if (Array.isArray(imported.expandedTiers)) appState.expandedTiers = imported.expandedTiers;
+
+                campaignData.forEach(tier => {
+                    tier.events.forEach(event => {
+                        const wrapper = document.getElementById(`wrapper-${event.id}`);
+                        const checkbox = document.getElementById(event.id);
+                        const done = appState.completedEvents.includes(event.id);
+                        checkbox.checked = done;
+                        wrapper.classList.toggle('completed', done);
+                    });
+                    const expanded = appState.expandedTiers.includes(tier.id);
+                    document.getElementById(`content-${tier.id}`).classList.toggle('active', expanded);
+                    document.getElementById(`chevron-${tier.id}`).classList.toggle('open', expanded);
+                });
+
+                document.getElementById('search-input').value = appState.filter.query;
+                document.getElementById('type-filter').value = appState.filter.type;
+
+                saveState();
+                applyFilters();
+                updateMetrics();
+            } catch {
+                alert('Could not import that file. Please choose a valid FH6 progress export.');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    function resetProgress() {
+        if (!confirm('Reset all campaign progress? This cannot be undone.')) return;
+
+        appState = defaultState();
+        saveState();
+
+        campaignData.forEach(tier => {
+            tier.events.forEach(event => {
+                document.getElementById(event.id).checked = false;
+                document.getElementById(`wrapper-${event.id}`).classList.remove('completed');
+            });
+            const expanded = tier.id === 'tier1';
+            document.getElementById(`content-${tier.id}`).classList.toggle('active', expanded);
+            document.getElementById(`chevron-${tier.id}`).classList.toggle('open', expanded);
+        });
+
+        document.getElementById('search-input').value = '';
+        document.getElementById('type-filter').value = 'all';
+        applyFilters();
+        updateMetrics();
+    }
+
+    window.addEventListener('load', initTracker);
+</script>
+
+</body>
+</html>
